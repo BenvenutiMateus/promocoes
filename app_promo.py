@@ -20,25 +20,27 @@ def ler_excel_promocao_com_formulas(file, sheet_name="PROMOÇÃO", header_row=0)
     return df
 
 
-def _normalize_merge_key(val):
-    s = str(val)
-    s = s.replace('.0', '')
-    s = s.replace('MLB', '')
-    s = s.replace('+T', '')
-    s = s.replace("+T", "")
-    s = s.replace("-1-", "-")
-    s = s.replace("-2-", "-")
-    s = s.replace("AB", "BC")
-    s = s.replace("SAN", "BC")
-    s = s.split()[0]  # Pega só a primeira parte antes de espaços
-    s = s.strip()
-    parts = [p.strip() for p in s.split('-') if p.strip()]
-    lower = [p.lower() for p in parts]
-    if any('kit' in p for p in lower):
-        take = parts[:3]
-    else:
-        take = parts[:2]
-    return '-'.join(take)
+def _normalize_merge_key(values):
+    normalized = (
+        values.astype(str)
+        .str.rstrip(",")
+        .str.replace(".0", "", regex=False)
+        .str.replace("MLB", "", regex=False)
+        .str.replace("+T", "", regex=False)
+        .str.replace("-1-", "-", regex=False)
+        .str.replace("-2-", "-", regex=False)
+        .str.replace("AB", "BC", regex=False)
+        .str.replace("SAN", "BC", regex=False)
+        .str.split()
+        .str[0]
+        .str.strip()
+    )
+    parts = normalized.str.split("-")
+    kit_mask = normalized.str.lower().str.contains("kit", na=False)
+    return parts.str[:2].str.join("-").where(
+        ~kit_mask,
+        parts.str[:3].str.join("-"),
+    )
 
 
 def _auto_detect_header_from_excel(file, sheet_name, max_rows=10):
@@ -323,7 +325,8 @@ df_skus["ID_BASE"] = df_skus[col_match_skus]
 df_skus["_MERGE_KEY"] = (
     df_skus[col_match_skus]
     .astype(str)
-).apply(_normalize_merge_key)
+)
+df_skus["_MERGE_KEY"] = _normalize_merge_key(df_skus["_MERGE_KEY"])
 
 
 
@@ -359,8 +362,7 @@ df_precos["_MERGE_KEY"] = df_precos["_MERGE_KEY"].str.split(",")
 
 # Explode IDs múltiplos
 df_precos = df_precos.explode("_MERGE_KEY")
-df_precos["_MERGE_KEY"] = df_precos["_MERGE_KEY"].astype(str).str.replace(".0","", regex=False).str.strip()
-df_precos["_MERGE_KEY"] = df_precos["_MERGE_KEY"].apply(_normalize_merge_key)
+df_precos["_MERGE_KEY"] = _normalize_merge_key(df_precos["_MERGE_KEY"])
 
 # Remove duplicidade: mantém apenas a primeira referência de cada _MERGE_KEY
 df_precos = df_precos.drop_duplicates(subset=["_MERGE_KEY"], keep="first")
