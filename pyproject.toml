@@ -14,7 +14,10 @@ dependencies = [
 ]
 
 [tool.poetry]
-packages = [{include = "promocoes", from = "src"}]
+package-mode = false
+
+[tool.uv]
+package = false
 
 
 [build-system]
