@@ -32,6 +32,7 @@ def _normalize_merge_key(values):
       .str.replace("-1-", "-", regex=False)
       .str.replace("-2-", "-", regex=False)
       .str.replace("AB", "BC", regex=False)
+      .str.replace("MH", "BC", regex=False)
       .str.replace("SAN", "BC", regex=False)
       .str.split()
       .str[0]
