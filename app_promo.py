@@ -535,6 +535,9 @@ with tab2:
 
   st.divider()
   st.dataframe(df_merged, use_container_width=True)
+  show_unfounds =  st.checkbox("Mostrar não encontrados")
+  if show_unfounds:
+      st.dataframe(df_merged[df_merged[col_preco].isna()], use_container_width=True)
 
 with tab3:
   df_final = df_merged.copy()
